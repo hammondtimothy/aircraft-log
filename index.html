@@ -116,7 +116,7 @@ td.x button{background:none;border:0;color:rgba(239,83,80,.6);font-size:15px}
   <p class="note" id="sMsg"></p>
  </div>
 </section>
-<div class="fab" id="fab"><button onclick="scrollTo({top:0,behavior:'smooth'})" aria-label="Top">▲</button><button onclick="scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})" aria-label="Bottom">▼</button></div>
+<div class="fab" id="fab"><button onclick="goTop()" aria-label="Top">▲</button><button onclick="goBottom()" aria-label="Bottom">▼</button></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -164,6 +164,8 @@ function fb(t,cb){const a=document.createElement('textarea');a.value=t;a.style.c
 function q(s){return '"'+String(s==null?'':s).replace(/"/g,'""')+'"'}
 function parseLine(l){const o=[];let c='',iq=false;for(let i=0;i<l.length;i++){const ch=l[i];if(iq){if(ch=='"'&&l[i+1]=='"'){c+='"';i++}else if(ch=='"')iq=false;else c+=ch}else if(ch=='"')iq=true;else if(ch==','){o.push(c);c=''}else c+=ch}o.push(c);return o}
 function dl(name,rows){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\r\n')],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500)}
+function goTop(){window.scrollTo({top:0,behavior:'smooth'})}
+function goBottom(){window.scrollTo({top:Math.max(document.body.scrollHeight,document.documentElement.scrollHeight),behavior:'smooth'})}
 function pick(id){$(id).click()}
 function exportLog(){const r=logRows();if(!r.length){toast('Nothing to export',1);return}
  const n=new Date(),s=n.getFullYear()+String(n.getMonth()+1).padStart(2,'0')+String(n.getDate()).padStart(2,'0');
