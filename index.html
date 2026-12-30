@@ -50,7 +50,7 @@ td.d{font-family:var(--mono);font-size:12px;color:var(--mu);white-space:nowrap;w
 td.r,td.c{font-family:var(--mono);font-weight:700;color:var(--ac);white-space:nowrap;width:70px}
 td.c{width:52px}
 td.n{word-break:break-word}
-.list .row{display:grid;grid-template-columns:50px 1fr 26px;gap:6px;padding:7px 8px;border-bottom:1px solid rgba(79,195,247,.08);font-size:13px;align-items:start}
+.list .row{display:grid;grid-template-columns:50px 1fr 54px;gap:6px;padding:7px 8px;border-bottom:1px solid rgba(79,195,247,.08);font-size:13px;align-items:start}
 .list .row:last-child{border-bottom:0}
 .row .c{font-family:var(--mono);font-weight:700;color:var(--ac)}
 .row .x button{background:none;border:0;color:rgba(239,83,80,.6);font-size:15px}
@@ -179,16 +179,27 @@ function importLog(e){readFile(e,lines=>{if(/^date/i.test(lines[0]))lines.shift(
 
 /* ---- codes ---- */
 let cur={al:null,ap:null};
+function uItem(k,c){return items.find(x=>x.id===k+':'+c&&!x.d)}
+function fix(k,c){return '<button class="save" style="margin-left:8px;color:var(--ac);border-color:var(--ac)" onclick="showEdit(\''+k+'\',\''+c+'\')">✎ Correct</button>'}
 function doAl(){const c=$('al').value.trim().toUpperCase(),r=$('alr'),b=$('alb');cur.al=null;b.disabled=true;
  if(c.length<3){r.innerHTML='';return}
- const a=D.al[c];if(!a){r.innerHTML=manual('al',c);return}
+ const u=uItem('al',c),a=u?[u.name,'',u.place]:D.al[c];if(!a){r.innerHTML=manual('al',c);return}
  cur.al=[c,a[0],a[2]||''];b.disabled=false;
- r.innerHTML='<div class="n">'+esc(a[0])+'</div><div class="s">'+esc([a[2],a[1]&&('callsign '+a[1])].filter(Boolean).join(' · '))+'</div>'}
+ r.innerHTML='<div class="n">'+esc(a[0])+'</div><div class="s">'+esc([a[2],a[1]&&('callsign '+a[1]),u&&'your entry'].filter(Boolean).join(' · '))+'</div>'+fix('al',c)}
 function doAp(){const c=$('ap').value.trim().toUpperCase(),r=$('apr'),b=$('apb');cur.ap=null;b.disabled=true;
  if(c.length<3){r.innerHTML='';return}
- const a=D.ap[c];if(!a){r.innerHTML=manual('ap',c);return}
- const pl=(a[1]?a[1]+', ':'')+a[2];cur.ap=[c,a[0],pl];b.disabled=false;
- r.innerHTML='<div class="n">'+esc(a[0])+'</div><div class="s">'+esc(pl)+'</div>'}
+ const u=uItem('ap',c),d=D.ap[c];if(!u&&!d){r.innerHTML=manual('ap',c);return}
+ const nm=u?u.name:d[0],pl=u?u.place:((d[1]?d[1]+', ':'')+d[2]);cur.ap=[c,nm,pl];b.disabled=false;
+ r.innerHTML='<div class="n">'+esc(nm)+'</div><div class="s">'+esc([pl,u&&'your entry'].filter(Boolean).join(' · '))+'</div>'+fix('ap',c)}
+function setCode(k,c,name,place){const id=k+':'+c,ex=items.find(x=>x.id===id);
+ if(ex){ex.d=0;ex.name=name;ex.place=place;touch(ex)}else items.push({id,k,code:c,name,place,t:Date.now()})}
+function showEdit(k,c){const cu=cur[k]||[c,'',''];
+ $(k+'r').innerHTML='<label style="margin-top:4px">'+(k==='al'?'Airline name':'Airport name')+'</label><input id="en'+k+'" value="'+esc(cu[1]).replace(/"/g,'&quot;')+'" style="font-size:15px;margin-bottom:8px" autocomplete="off">'
+  +'<label>'+(k==='al'?'Country':'City, country')+'</label><input id="ep'+k+'" value="'+esc(cu[2]).replace(/"/g,'&quot;')+'" style="font-size:15px" autocomplete="off">'
+  +'<button class="save" style="margin-top:10px" onclick="saveEdit(\''+k+'\',\''+c+'\')">✓ Save correction</button> <button class="save" style="color:var(--mu);border-color:var(--bd)" onclick="'+(k==='al'?'doAl':'doAp')+'()">Cancel</button>'}
+function saveEdit(k,c){const n=$('en'+k).value.trim();if(!n){toast('Type a name',1);return}
+ setCode(k,c,n,$('ep'+k).value.trim());save();toast('✓ Corrected '+c);(k==='al'?doAl:doAp)()}
+function editSaved(k,c){tab(2);$(k).value=c;(k==='al'?doAl:doAp)();showEdit(k,c);$(k).scrollIntoView({block:'center'})}
 function manual(k,c){return '<span class="none">'+c+' isn\'t in the built-in list.</span><div style="margin-top:8px"><input id="m'+k+'" placeholder="Type the '+(k==='al'?'airline':'airport')+' name" style="font-size:15px" autocomplete="off"><button class="save" style="margin-top:8px" onclick="addManual(\''+k+'\',\''+c+'\')">+ Add &amp; save '+c+'</button></div>'}
 function addManual(k,c){const n=$('m'+k).value.trim();if(!n){toast('Type a name first',1);return}
  putCode(k,c,n,'');save();toast('Saved '+c);const i=$(k);i.value='';$(k+'r').innerHTML='';$(k+'b').disabled=true;cur[k]=null}
@@ -199,7 +210,7 @@ function saveCode(k){const v=cur[k];if(!v)return;
  if(!putCode(k,v[0],v[1],v[2])){toast('Already in list');return}
  save();toast('Saved '+v[0]);const i=$(k);i.value='';$(k+'r').innerHTML='';$(k+'b').disabled=true;cur[k]=null;i.focus()}
 function renderSaved(){const rows=(k)=>{const a=live(k).sort((x,y)=>x.code.localeCompare(y.code));
- return a.length?'<div class="wrap list">'+a.map(x=>'<div class="row"><span class="c">'+x.code+'</span><span class="n">'+esc(x.name)+(x.place?' <span style="opacity:.6">('+esc(x.place)+')</span>':'')+'</span><span class="x"><button onclick="del(\''+x.id+'\')">✕</button></span></div>').join('')+'</div>':'<div class="empty">None saved yet.</div>'};
+ return a.length?'<div class="wrap list">'+a.map(x=>'<div class="row"><span class="c">'+x.code+'</span><span class="n">'+esc(x.name)+(x.place?' <span style="opacity:.6">('+esc(x.place)+')</span>':'')+'</span><span class="x"><button onclick="editSaved(\''+x.k+'\',\''+x.code+'\')" style="color:var(--ac)">✎</button><button onclick="del(\''+x.id+'\')">✕</button></span></div>').join('')+'</div>':'<div class="empty">None saved yet.</div>'};
  $('savedOut').innerHTML='<h2>Airlines</h2>'+rows('al')+'<h2>Airports</h2>'+rows('ap')}
 function exportCodes(){const a=live('al').concat(live('ap'));if(!a.length){toast('Nothing to export',1);return}
  dl('code-list.csv',['Type,Code,Name,Place'].concat(a.map(x=>[x.k==='al'?'Airline':'Airport',x.code,q(x.name),q(x.place)].join(','))))}
