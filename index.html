@@ -65,7 +65,7 @@ td.x button{background:none;border:0;color:rgba(239,83,80,.6);font-size:15px}
  td{border-bottom:1px dotted #999;padding:2px 4px;color:#000!important}
 }
 </style></head><body><main>
-<div class="top"><h1>✈ AIRCRAFT LOG</h1><button class="sync" id="sync" onclick="tab(4)">Sync: off</button></div>
+<div class="top"><h1>✈ AIRCRAFT LOG</h1><span><button class="sync" id="sync" onclick="syncTap()">Sync: off</button> <button class="sync" onclick="tab(4)" aria-label="Sync settings">⚙</button></span></div>
 <div class="tabs"><button id="t1" class="on" onclick="tab(1)">Log</button><button id="t2" onclick="tab(2)">Codes</button><button id="t3" onclick="tab(3)">Saved (<span id="cnt">0</span>)</button></div>
 
 <section id="pLog">
@@ -223,6 +223,9 @@ function saveSet(){let repo=$('sRepo').value.replace(/[\u2010-\u2015\u2212]/g,'-
  $('sRepo').value=repo;wr(KS,{repo,token});sha=null;$('sMsg').textContent='Connecting…';doSync().then(ok=>{if(ok)tab(1)})}
 function offSet(){try{localStorage.removeItem(KS)}catch(e){}status('off');$('sMsg').textContent='Sync turned off. Data stays on this device.'}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)doSync()});
+window.addEventListener('focus',doSync);window.addEventListener('pageshow',doSync);
+setInterval(()=>{if(!document.hidden&&!busy)doSync()},30000);
+function syncTap(){const s=rd(KS,null);if(!s||!s.token){tab(4);return}doSync().then(ok=>{if(ok)toast('✓ Synced')})}
 window.addEventListener('online',doSync);
 
 let tm;function toast(m,bad){const t=$('toast');t.textContent=m;t.style.background=bad?'var(--bad)':'var(--ok)';t.style.color=bad?'#fff':'#0a1628';t.classList.add('show');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('show'),1800)}
